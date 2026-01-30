@@ -1,0 +1,32 @@
+{
+  "name": "advanced-downloader",
+  "version": "1.0.0",
+  "description": "功能完备的多线程下载器，支持数据可视化",
+  "main": "main.js",
+  "scripts": {
+    "dev": "vite build && electron .",
+    "dev:watch": "vite build --watch",
+    "start": "electron .",
+    "build:renderer": "vite build",
+    "build": "vite build && electron-builder"
+  },
+  "keywords": [
+    "downloader",
+    "electron",
+    "vue",
+    "echarts"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "electron": "^28.3.3",
+    "electron-builder": "^24.9.1",
+    "vite": "^5.0.0",
+    "vue": "^3.4.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "echarts": "^5.4.3"
+  }
+}

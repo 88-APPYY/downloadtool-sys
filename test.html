@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>测试</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    #status {
+      background: rgba(255,255,255,0.2);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Electron API 测试</h1>
+  <div id="status">检查中...</div>
+  
+  <script>
+    const statusDiv = document.getElementById('status');
+    
+    if (window.electronAPI) {
+      statusDiv.innerHTML = `
+        <h2>✅ electronAPI 已加载</h2>
+        <p>可用方法：</p>
+        <ul>
+          <li>startDownload</li>
+          <li>pauseDownload</li>
+          <li>resumeDownload</li>
+          <li>cancelDownload</li>
+          <li>getTasks</li>
+          <li>getStatistics</li>
+        </ul>
+      `;
+      
+      // 测试获取任务
+      window.electronAPI.getTasks().then(tasks => {
+        statusDiv.innerHTML += `<p>当前任务数: ${tasks.length}</p>`;
+      }).catch(err => {
+        statusDiv.innerHTML += `<p style="color: #ff4757;">错误: ${err.message}</p>`;
+      });
+    } else {
+      statusDiv.innerHTML = `
+        <h2>❌ electronAPI 未找到</h2>
+        <p>Preload 脚本可能没有正确加载</p>
+      `;
+    }
+  </script>
+</body>
+</html>

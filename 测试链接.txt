@@ -1,0 +1,38 @@
+# 测试下载链接
+
+## 推荐测试链接（这些是公开可访问的）：
+
+1. **小文件测试（约 1MB）**
+https://speed.hetzner.de/1MB.bin
+
+2. **中等文件测试（约 10MB）**
+https://speed.hetzner.de/10MB.bin
+
+3. **大文件测试（约 100MB）**
+https://speed.hetzner.de/100MB.bin
+
+4. **Node.js 安装包（约 30MB）**
+https://nodejs.org/dist/v20.11.0/node-v20.11.0-win-x64.zip
+
+5. **示例图片**
+https://picsum.photos/2000/3000
+
+## 关于你的华为云链接
+
+你提供的链接：
+```
+https://obs.cn-north-4.myhuaweicloud.com/gitcode-repo-archive-bj/...
+```
+
+这个链接返回 403 错误的原因：
+- ✗ 链接已过期（URL 中的 Expires 参数）
+- ✗ 需要特定的认证信息
+- ✗ 有防盗链保护
+
+**解决方案**：
+1. 重新生成下载链接（从源网站获取新的链接）
+2. 或者使用浏览器先访问该链接，然后复制重定向后的真实下载地址
+
+## 使用建议
+
+请先用上面的测试链接验证下载器功能是否正常，然后再处理你的实际下载需求。
