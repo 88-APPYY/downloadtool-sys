@@ -3,6 +3,10 @@
     <div class="sidebar">
       <div class="logo">
         <h2>⚡ 下载器</h2>
+        <div class="theme-toggle" @click="toggleTheme" :title="isDark ? '切换到日间模式' : '切换到夜间模式'">
+          <span class="theme-icon sun">☀️</span>
+          <span class="theme-icon moon">🌙</span>
+        </div>
       </div>
       <nav class="nav-menu">
         <div class="nav-item" :class="{active: currentView === 'downloading'}" @click="currentView = 'downloading'">
@@ -34,7 +38,6 @@
         </div>
       </div>
 
-      <!-- 正在下载视图 -->
       <div v-if="currentView === 'downloading'" class="task-list">
         <div v-if="downloadingTasks.length === 0" class="empty-state">
           <p>暂无下载任务</p>
@@ -59,7 +62,6 @@
         </div>
       </div>
 
-      <!-- 已完成视图 -->
       <div v-if="currentView === 'completed'" class="task-list">
         <div v-if="completedTasks.length === 0" class="empty-state">
           <p>暂无已完成的任务</p>
@@ -75,7 +77,6 @@
         </div>
       </div>
 
-      <!-- 数据中心视图 -->
       <div v-if="currentView === 'dashboard'" class="dashboard">
         <div class="stats-cards">
           <div class="stat-card">
@@ -121,6 +122,7 @@ export default {
       currentView: 'downloading',
       newUrl: '',
       tasks: [],
+      isDark: false,
       statistics: {
         totalTasks: 0,
         completedTasks: 0,
@@ -145,10 +147,68 @@ export default {
     
     downloadingCount() {
       return this.downloadingTasks.length;
+    },
+    
+    chartTheme() {
+      return this.isDark ? 'dark' : 'light';
+    }
+  },
+  
+  watch: {
+    isDark() {
+      this.updateChartTheme();
+    },
+    
+    currentView() {
+      this.$nextTick(() => {
+        this.updateCharts();
+      });
     }
   },
   
   methods: {
+    toggleTheme() {
+      this.isDark = !this.isDark;
+      this.applyTheme();
+      this.saveThemePreference();
+    },
+    
+    applyTheme() {
+      if (this.isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    },
+    
+    saveThemePreference() {
+      try {
+        localStorage.setItem('theme-preference', this.isDark ? 'dark' : 'light');
+      } catch (e) {
+        console.warn('无法保存主题偏好:', e);
+      }
+    },
+    
+    loadThemePreference() {
+      try {
+        const savedTheme = localStorage.getItem('theme-preference');
+        if (savedTheme) {
+          this.isDark = savedTheme === 'dark';
+        } else {
+          this.isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        }
+        this.applyTheme();
+      } catch (e) {
+        console.warn('无法加载主题偏好:', e);
+      }
+    },
+    
+    updateChartTheme() {
+      if (this.currentView === 'dashboard') {
+        this.updateCharts();
+      }
+    },
+    
     async addDownload() {
       if (!this.newUrl.trim()) return;
       
@@ -224,38 +284,92 @@ export default {
       }
     },
     
+    getTextColor() {
+      return this.isDark ? '#b0b0c8' : '#4a4a6a';
+    },
+    
+    getLineColor() {
+      return this.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+    },
+    
     updateSpeedChart() {
       const chartEl = document.getElementById('speedChart');
       if (!chartEl) return;
       
-      const chart = echarts.init(chartEl);
+      const chart = echarts.init(chartEl, this.chartTheme);
       const data = this.statistics.speedHistory.slice(-60).map(item => ({
         time: new Date(item.timestamp).toLocaleTimeString(),
         speed: (item.speed / 1024 / 1024).toFixed(2)
       }));
       
+      const gradientColors = this.isDark 
+        ? [{ offset: 0, color: 'rgba(124, 143, 255, 0.4)' }, { offset: 1, color: 'rgba(124, 143, 255, 0.05)' }]
+        : [{ offset: 0, color: 'rgba(102, 126, 234, 0.5)' }, { offset: 1, color: 'rgba(102, 126, 234, 0.1)' }];
+      
+      const lineColor = this.isDark ? '#7c8fff' : '#667eea';
+      
       chart.setOption({
-        tooltip: { trigger: 'axis' },
+        backgroundColor: 'transparent',
+        tooltip: { 
+          trigger: 'axis',
+          backgroundColor: this.isDark ? 'rgba(26, 26, 46, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+          borderColor: this.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+          textStyle: {
+            color: this.getTextColor()
+          }
+        },
         xAxis: {
           type: 'category',
           data: data.map(d => d.time),
-          boundaryGap: false
+          boundaryGap: false,
+          axisLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          },
+          axisLabel: {
+            color: this.getTextColor()
+          },
+          splitLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          }
         },
         yAxis: {
           type: 'value',
-          name: 'MB/s'
+          name: 'MB/s',
+          nameTextStyle: {
+            color: this.getTextColor()
+          },
+          axisLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          },
+          axisLabel: {
+            color: this.getTextColor()
+          },
+          splitLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          }
         },
         series: [{
           data: data.map(d => d.speed),
           type: 'line',
           smooth: true,
           areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(102, 126, 234, 0.5)' },
-              { offset: 1, color: 'rgba(102, 126, 234, 0.1)' }
-            ])
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, gradientColors)
           },
-          lineStyle: { color: '#667eea' }
+          lineStyle: { 
+            color: lineColor,
+            width: 2
+          },
+          itemStyle: {
+            color: lineColor
+          }
         }]
       });
     },
@@ -264,7 +378,7 @@ export default {
       const chartEl = document.getElementById('categoryChart');
       if (!chartEl) return;
       
-      const chart = echarts.init(chartEl);
+      const chart = echarts.init(chartEl, this.chartTheme);
       const categories = this.statistics.categoryStats;
       const data = Object.entries(categories).map(([name, value]) => ({
         name: this.getCategoryName(name),
@@ -276,8 +390,14 @@ export default {
       }
       
       chart.setOption({
+        backgroundColor: 'transparent',
         tooltip: {
           trigger: 'item',
+          backgroundColor: this.isDark ? 'rgba(26, 26, 46, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+          borderColor: this.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+          textStyle: {
+            color: this.getTextColor()
+          },
           formatter: (params) => {
             return `${params.name}: ${this.formatSize(params.value)} (${params.percent}%)`;
           }
@@ -290,7 +410,20 @@ export default {
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: 'rgba(0, 0, 0, 0.5)'
+              shadowColor: this.isDark ? 'rgba(124, 143, 255, 0.3)' : 'rgba(102, 126, 234, 0.3)'
+            }
+          },
+          itemStyle: {
+            borderRadius: 8,
+            borderColor: this.isDark ? '#1a1a2e' : '#fff',
+            borderWidth: 2
+          },
+          label: {
+            color: this.getTextColor()
+          },
+          labelLine: {
+            lineStyle: {
+              color: this.getLineColor()
             }
           }
         }]
@@ -301,23 +434,79 @@ export default {
       const chartEl = document.getElementById('trendChart');
       if (!chartEl) return;
       
-      const chart = echarts.init(chartEl);
+      const chart = echarts.init(chartEl, this.chartTheme);
       const data = this.statistics.dailyStats;
       
+      const barColor = this.isDark ? '#7c8fff' : '#667eea';
+      const lineColor = this.isDark ? '#a88fff' : '#764ba2';
+      
       chart.setOption({
-        tooltip: { trigger: 'axis' },
+        backgroundColor: 'transparent',
+        tooltip: { 
+          trigger: 'axis',
+          backgroundColor: this.isDark ? 'rgba(26, 26, 46, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+          borderColor: this.isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+          textStyle: {
+            color: this.getTextColor()
+          }
+        },
         xAxis: {
           type: 'category',
-          data: data.map(d => d.date)
+          data: data.map(d => d.date),
+          axisLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          },
+          axisLabel: {
+            color: this.getTextColor()
+          },
+          splitLine: {
+            lineStyle: {
+              color: this.getLineColor()
+            }
+          }
         },
         yAxis: [
           {
             type: 'value',
-            name: '任务数'
+            name: '任务数',
+            nameTextStyle: {
+              color: this.getTextColor()
+            },
+            axisLine: {
+              lineStyle: {
+                color: this.getLineColor()
+              }
+            },
+            axisLabel: {
+              color: this.getTextColor()
+            },
+            splitLine: {
+              lineStyle: {
+                color: this.getLineColor()
+              }
+            }
           },
           {
             type: 'value',
-            name: '下载量 (MB)'
+            name: '下载量 (MB)',
+            nameTextStyle: {
+              color: this.getTextColor()
+            },
+            axisLine: {
+              lineStyle: {
+                color: this.getLineColor()
+              }
+            },
+            axisLabel: {
+              color: this.getTextColor()
+            },
+            splitLine: {
+              lineStyle: {
+                color: this.getLineColor()
+              }
+            }
           }
         ],
         series: [
@@ -325,14 +514,20 @@ export default {
             name: '任务数',
             type: 'bar',
             data: data.map(d => d.count),
-            itemStyle: { color: '#667eea' }
+            itemStyle: { 
+              color: barColor,
+              borderRadius: [4, 4, 0, 0]
+            }
           },
           {
             name: '下载量',
             type: 'line',
             yAxisIndex: 1,
             data: data.map(d => (d.totalSize / 1024 / 1024).toFixed(2)),
-            itemStyle: { color: '#764ba2' }
+            itemStyle: { color: lineColor },
+            lineStyle: {
+              width: 2
+            }
           }
         ]
       });
@@ -355,6 +550,18 @@ export default {
     console.log('Vue app mounted');
     console.log('electronAPI available:', !!window.electronAPI);
     
+    this.loadThemePreference();
+    
+    const darkModeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (darkModeMediaQuery.addEventListener) {
+      darkModeMediaQuery.addEventListener('change', (e) => {
+        if (!localStorage.getItem('theme-preference')) {
+          this.isDark = e.matches;
+          this.applyTheme();
+        }
+      });
+    }
+    
     if (!window.electronAPI) {
       console.error('electronAPI not found!');
       return;
@@ -363,7 +570,6 @@ export default {
     this.loadTasks();
     this.loadStatistics();
     
-    // 监听下载进度
     window.electronAPI.onDownloadProgress((data) => {
       const task = this.tasks.find(t => t.id === data.taskId);
       if (task) {
@@ -371,19 +577,16 @@ export default {
       }
     });
     
-    // 监听下载完成
     window.electronAPI.onDownloadComplete(async () => {
       await this.loadTasks();
       await this.loadStatistics();
     });
     
-    // 监听下载错误
     window.electronAPI.onDownloadError((data) => {
       alert(`下载失败: ${data.error}`);
       this.loadTasks();
     });
     
-    // 定时刷新统计数据
     setInterval(() => {
       if (this.currentView === 'dashboard') {
         this.loadStatistics();
@@ -396,12 +599,18 @@ export default {
 <style scoped>
 .empty-state {
   text-align: center;
-  padding: 60px 20px;
-  color: rgba(255, 255, 255, 0.7);
+  padding: 80px 20px;
+  color: var(--text-tertiary);
 }
 
 .empty-state p {
-  margin: 10px 0;
+  margin: 12px 0;
   font-size: 16px;
+}
+
+.empty-state p:first-child {
+  font-size: 18px;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 </style>
